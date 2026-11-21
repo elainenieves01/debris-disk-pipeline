@@ -92,7 +92,7 @@ def test_push_copies_then_verifies(tmp_path, monkeypatch):
 
 def test_push_flags_a_mismatch(tmp_path, monkeypatch):
     _local(tmp_path, "done", run_uuid="a", outcome="completed")
-    _fake(monkeypatch, verify_out=">f.st...... done.bin\n")
+    _fake(monkeypatch, verify_out="<f.st...... done.bin\n")
     assert push_outputs.push(outputs_dir=tmp_path) == {"done": "MISMATCH"}
 
 

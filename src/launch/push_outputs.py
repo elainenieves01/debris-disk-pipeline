@@ -156,12 +156,13 @@ def build_verify_cmd(remote_cfg, name, outputs_dir):
 
 
 def verify(remote_cfg, name, outputs_dir):
-    """(ok, differing lines). ok only when the dry run reports no file to send."""
+    """(ok, differing lines). ok only when the dry run reports no file to send.
+    When sending, rsync flags a file to transfer with "<f" (">f" is receiving)."""
     result = subprocess.run(build_verify_cmd(remote_cfg, name, outputs_dir),
                             capture_output=True, text=True)
     if result.returncode != 0:
         return False, [f"verify failed: {result.stderr.strip()}"]
-    differing = [ln for ln in result.stdout.splitlines() if ln.startswith(">f")]
+    differing = [ln for ln in result.stdout.splitlines() if ln.startswith(("<f", ">f"))]
     return not differing, differing
 
 
