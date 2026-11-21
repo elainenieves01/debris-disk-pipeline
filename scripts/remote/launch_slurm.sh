@@ -44,6 +44,10 @@ conda activate "$ENV_NAME"
 # DEBRIS_UNATTENDED=1: nobody is watching, so run_simulation.py must warn and
 # continue rather than stop at a prompt.
 DEBRIS_UNATTENDED=1 python -u src/simulation/run_simulation.py '$CONFIG_PATH'
+ec=\$?
+# the run is finished: copy it to the other machines (barbieri / work computer)
+python -u src/launch/push_outputs.py --all-targets --config '$CONFIG_PATH' || echo "[copy to the other machines failed -- re-run src/launch/push_outputs.py]"
+exit \$ec
 EOS
 } > "$SCRIPT"
 

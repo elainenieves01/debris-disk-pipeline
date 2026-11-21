@@ -10,6 +10,9 @@ this Mac to back up the runs it already has.
     python src/launch/push_outputs.py --dry-run     # list what it would do
     python src/launch/push_outputs.py               # copy + verify
     python src/launch/push_outputs.py --target barbieri
+    python src/launch/push_outputs.py --all-targets --config config/<run>.yaml
+        # the hook the launch scripts run when a run finishes: copy that one
+        # run to every other machine (barbieri, the work computer)
 
 Per run folder:
   * still running (run_metadata.yaml present, no outcome)   -> skipped
@@ -33,12 +36,15 @@ import fcntl
 import os
 import re
 import shlex
+import socket
 import subprocess
 import sys
 from pathlib import Path
 
 _SRC_DIR = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, _SRC_DIR)
+
+sys.path.insert(0, os.path.join(_SRC_DIR, "..", "config_io"))
 
 import run_log  # noqa: E402  (also puts src/utilities on sys.path)
 from provenance import RUN_METADATA_FILENAME  # noqa: E402
@@ -142,9 +148,10 @@ def _dest(remote_cfg, name):
 
 
 def build_copy_cmd(remote_cfg, name, outputs_dir):
-    """rsync one run folder to the cluster. Never deletes anything."""
+    """rsync one run folder to the cluster. Never deletes anything, and --update
+    never replaces a file that is newer on the receiving side."""
     ssh = " ".join(["ssh", *_ssh_opts(remote_cfg)])
-    return ["rsync", "-a", "--partial", "-e", ssh,
+    return ["rsync", "-a", "--update", "--partial", "-e", ssh,
             f"{Path(outputs_dir) / name}/", _dest(remote_cfg, name)]
 
 
@@ -166,13 +173,39 @@ def verify(remote_cfg, name, outputs_dir):
     return not differing, differing
 
 
-def push(target="barbieri", outputs_dir=OUTPUTS_DIR, dry_run=False):
-    """Copy + verify every finished local run. Returns {name: status}."""
+def _local_addresses():
+    """IP addresses of this machine (Linux `hostname -I`; best effort elsewhere)."""
+    addrs = set()
+    try:
+        out = subprocess.run(["hostname", "-I"], capture_output=True, text=True, timeout=5)
+        addrs.update(out.stdout.split())
+    except (OSError, subprocess.SubprocessError):
+        pass
+    try:
+        addrs.update(socket.gethostbyname_ex(socket.gethostname())[2])
+    except OSError:
+        pass
+    return addrs
+
+
+def other_machines(remotes=None):
+    """Names of every compute.remotes entry that is not this machine."""
+    remotes = remotes if remotes is not None else run_log.known_remotes()
+    mine = _local_addresses()
+    return [name for name, cfg in sorted(remotes.items()) if cfg["host"] not in mine]
+
+
+def push(target="barbieri", outputs_dir=OUTPUTS_DIR, dry_run=False, only=None):
+    """Copy + verify every finished local run (or just those named in `only`).
+    Returns {name: status}."""
     remotes = run_log.known_remotes()
     if target not in remotes:
         raise SystemExit(f"no compute.remotes entry named {target!r} in config/*.yaml")
     remote_cfg = remotes[target]
-    decisions = plan(local_runs(outputs_dir), remote_listing(remote_cfg))
+    runs = local_runs(outputs_dir)
+    if only is not None:
+        runs = {n: i for n, i in runs.items() if n in only}
+    decisions = plan(runs, remote_listing(remote_cfg))
     status = {}
     for name, (action, reason) in decisions.items():
         if action in ("copy", "update"):
@@ -203,7 +236,14 @@ def push(target="barbieri", outputs_dir=OUTPUTS_DIR, dry_run=False):
 
 def main(argv=None):
     p = argparse.ArgumentParser(description="Copy finished runs to the cluster and verify.")
-    p.add_argument("--target", default="barbieri")
+    p.add_argument("--target", action="append",
+                   help="machine to copy to (repeatable; default barbieri)")
+    p.add_argument("--all-targets", action="store_true",
+                   help="every machine in compute.remotes except this one")
+    p.add_argument("--run", action="append", default=None,
+                   help="only this run folder name (repeatable)")
+    p.add_argument("--config", default=None,
+                   help="only the run named in this config file (simulation.name)")
     p.add_argument("--outputs", default=str(OUTPUTS_DIR))
     p.add_argument("--dry-run", action="store_true", help="list what would be copied")
     args = p.parse_args(argv)
@@ -215,8 +255,19 @@ def main(argv=None):
         except BlockingIOError:
             print("another push_outputs.py is still copying; skipping this round")
             return
-        print(f"--- push_outputs {run_log.now_iso()}")
-        push(args.target, args.outputs, args.dry_run)
+        only = list(args.run) if args.run else None
+        if args.config:
+            from config_utils import read_config
+            only = (only or []) + [read_config(args.config)["simulation"]["name"]]
+        targets = other_machines() if args.all_targets else (args.target or ["barbieri"])
+        print(f"--- push_outputs {run_log.now_iso()} -> {', '.join(targets)}")
+        worst = 0
+        for target in targets:
+            status = push(target, args.outputs, args.dry_run, only)
+            if any(v in ("copy failed", "MISMATCH") for v in status.values()):
+                worst = 1
+        if worst:
+            sys.exit(worst)
 
 
 if __name__ == "__main__":

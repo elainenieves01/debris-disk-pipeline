@@ -108,3 +108,18 @@ def test_dry_run_copies_nothing(tmp_path, monkeypatch):
     calls = _fake(monkeypatch)
     assert push_outputs.push(outputs_dir=tmp_path, dry_run=True) == {"done": "would copy"}
     assert not [c for c in calls if c[0] == "rsync"]
+
+
+def test_other_machines_excludes_this_one(monkeypatch):
+    monkeypatch.setattr(push_outputs, "_local_addresses", lambda: {"10.0.0.2"})
+    remotes = {"barbieri": {"host": "10.0.0.1"}, "work_computer": {"host": "10.0.0.2"}}
+    assert push_outputs.other_machines(remotes) == ["barbieri"]
+    monkeypatch.setattr(push_outputs, "_local_addresses", lambda: {"192.168.1.5"})
+    assert push_outputs.other_machines(remotes) == ["barbieri", "work_computer"]
+
+
+def test_copy_never_overwrites_newer_or_deletes():
+    cfg = {"username": "u", "host": "h", "remote_dir": "/r", "ssh_opts": []}
+    cmd = push_outputs.build_copy_cmd(cfg, "run", "/o")
+    assert "--update" in cmd
+    assert not any(a.startswith("--delete") for a in cmd)

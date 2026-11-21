@@ -21,6 +21,6 @@ cd "$REMOTE_DIR"
 # DEBRIS_UNATTENDED=1: nobody is watching the detached session, so
 # run_simulation.py must warn and continue rather than stop at a prompt.
 tmux new-session -d -s "$SESSION" \
-  "DEBRIS_UNATTENDED=1 python -u src/simulation/run_simulation.py '$CONFIG_PATH'; ec=\$?; echo; echo \"[finished, exit \$ec]\"; exit \$ec"
+  "DEBRIS_UNATTENDED=1 python -u src/simulation/run_simulation.py '$CONFIG_PATH'; ec=\$?; python -u src/launch/push_outputs.py --all-targets --config '$CONFIG_PATH' || echo \"[copy to the other machines failed -- re-run src/launch/push_outputs.py]\"; echo; echo \"[finished, exit \$ec]\"; exit \$ec"
 
 echo "[launch] started tmux session '$SESSION' on $(hostname)"

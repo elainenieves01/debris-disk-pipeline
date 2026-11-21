@@ -328,6 +328,28 @@ last time). Then schedule it hourly:
   units (install commands in the `.timer`); log via
   `journalctl --user -u debris-fetch-outputs`.
 
+### Plotting from the archives on the cluster: `remote_plot.py`
+
+The `.bin` archives live on barbieri (GBs each), so analysis scripts that read
+them -- the `calibration/plot_*` overlays -- run *there* and only the figures
+come back to this laptop:
+
+```bash
+python src/launch/remote_plot.py calibration/plot_lorentzian_rms_e_overlay.py 1000TP
+python src/launch/remote_plot.py --script "calibration/plot_lorentzian_rms_e_overlay.py 1000TP" \
+                                 --script "calibration/plot_lorentzian_rms_inc_overlay.py 1000TP"
+python src/launch/remote_plot.py --detach calibration/<script>.py   # survives an SSH drop (tmux)
+python src/launch/remote_plot.py --fetch-only                       # pull results of a detached run
+python src/launch/remote_plot.py --dry-run calibration/<script>.py  # show the plan only
+```
+
+It rsyncs `src/` and `calibration/*.py` to barbieri (no deletes, `outputs/`
+untouched), runs the script there in the `debris_pipeline` env, then copies back
+every `.png/.md/.csv/.txt` under `calibration/` newer than the run's start.
+Same-named local figures are replaced. Remote logs: `logs/remote_plot/` on the
+cluster. Scripts must live under `calibration/` and be written to find their
+runs relative to the repo (`outputs/`), as the existing ones are.
+
 ### Keeping every run on barbieri: `push_outputs.py`
 
 barbieri holds the full outputs of every run (`.bin`, checkpoint, figures,
@@ -346,6 +368,14 @@ local copies is a separate manual step after that. On the work computer it
 runs hourly (`systemd/debris-push-outputs.{service,timer}`; one-time
 `ssh-copy-id` to barbieri, in the `.timer`), so each run reaches barbieri
 soon after it finishes.
+
+**Automatic copy when a run finishes.** `launch_tmux.sh` and `launch_slurm.sh`
+end every run on barbieri or the work computer with
+`push_outputs.py --all-targets --config <run>.yaml`, which copies that one run
+(`.bin` and all) to every *other* machine in `compute.remotes` and verifies it.
+Each machine needs a passwordless SSH key to the other one. Runs launched
+before this change do not have the hook; push them by hand
+(`push_outputs.py --all-targets --run <name>`).
 
 ### Surviving a crash or power outage
 
