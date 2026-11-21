@@ -3,14 +3,19 @@
 Status: **step 1 (inputs out, archive back) written and unit-tested. GENGA built and
 smoke-tested on the GPU machine (see "GPU machine"); our own inputs not yet run through it.**
 
+## Folder layout
+
+GPU (GENGA) work is kept apart from the REBOUND/CPU runs: configs in `config/genga/`,
+outputs in `outputs/genga/<name>/`. CPU configs stay in `config/`, outputs in `outputs/<name>/`.
+
 ## Workflow
 
 ```bash
 # 1. Same initial conditions as the REBOUND run (same seed), exported for GENGA
-python src/genga/genga_io.py prepare config/<cfg>.yaml          # -> outputs/<name>_genga/
+python src/genga/genga_io.py prepare config/genga/<cfg>.yaml     # -> outputs/genga/<name>/
 # 2. On the GPU machine (cd into that folder, GENGA built there):  ./genga
 # 3. Back on the pipeline machine: GENGA Out files -> REBOUND archive
-python src/genga/genga_io.py convert outputs/<name>_genga/
+python src/genga/genga_io.py convert outputs/genga/<name>/
 # 4. Existing tools work on the result: summary_figures, report, apply_rayleigh_cut, ...
 ```
 

@@ -2,7 +2,7 @@
 
 Step 1 of GENGA support (see docs/GENGA.md):
 
-    prepare   config.yaml -> outputs/<name>_genga/{initial.dat, param.dat, id_map.csv}
+    prepare   config.yaml -> outputs/genga/<name>/{initial.dat, param.dat, id_map.csv}
               (same initial conditions as the REBOUND run: it calls
               run_simulation.build_simulation with the same seed)
     convert   GENGA Out<name>_<step>.dat files -> REBOUND SimulationArchive
@@ -10,7 +10,7 @@ Step 1 of GENGA support (see docs/GENGA.md):
               plotting/report/rayleigh-cut scripts work unchanged.
 
 Usage:
-    python src/genga/genga_io.py prepare config/<cfg>.yaml [--out DIR]
+    python src/genga/genga_io.py prepare config/genga/<cfg>.yaml [--out DIR]
     python src/genga/genga_io.py convert DIR [--archive PATH] [--keep-unbound]
 
 UNITS. GENGA uses G=1, Msun, AU, and the time unit day' = day/k with
@@ -42,7 +42,8 @@ K_GAUSS = 0.01720209895
 TWO_PI = 2.0 * np.pi
 GENGA_YEAR_DAYS = 365.25  # length of the "year" in GENGA's output time column
 
-OUT_COLUMNS = ("t", "i", "m", "r", "x", "y", "z", "vx", "vy", "vz")
+# GENGA refuses an output format without the spin columns (needed for restart).
+OUT_COLUMNS = ("t", "i", "m", "r", "x", "y", "z", "vx", "vy", "vz", "Sx", "Sy", "Sz")
 IN_COLUMNS = ("i", "m", "r", "x", "y", "z", "vx", "vy", "vz")
 
 _SRC = Path(__file__).resolve().parent.parent
@@ -140,13 +141,13 @@ def build_param_text(config, name, rows, genga_cfg):
         f"Coordinates output interval = {out_interval}",
         "Number of outputs per interval = 1",
         "Use output binary files = 0",
-        "Output file Format = << " + " ".join(OUT_COLUMNS) + " >>",
+        "Output file Format: << " + " ".join(OUT_COLUMNS) + " >>",
         "FormatS = 0",
         "FormatT = 0",
         "FormatP = 1",
         "FormatO = 0",
         "Input file = initial.dat",
-        "Input file Format = << " + " ".join(IN_COLUMNS) + " >>",
+        "Input file Format: << " + " ".join(IN_COLUMNS) + " >>",
         f"Central Mass = {float(config['star']['mass'])!r}",
         f"Order of integrator = {int(genga_cfg.get('order', 2))}",
         f"Outer truncation radius = {float(integ['exit_max_distance'])!r}",
@@ -169,7 +170,7 @@ def prepare(config_path, out_dir=None):
     genga_cfg = config.get("genga") or {}
 
     # Build fresh initial conditions: never restore from an old dump_data.json.
-    out = Path(out_dir) if out_dir else Path(config["simulation"]["output_dir"]) / f"{name}_genga"
+    out = Path(out_dir) if out_dir else Path(config["simulation"]["output_dir"]) / "genga" / name
     out.mkdir(parents=True, exist_ok=True)
 
     # build_simulation also writes distribution.csv/figures under

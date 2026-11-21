@@ -76,7 +76,7 @@ def _write_out_files(sim, run_dir, name, n_out, drop_after=None):
                 sim.t * g.rebound_sqrt_g() / (g.GENGA_YEAR_DAYS * g.K_GAUSS), ids[p.name], p.m, 1e-10,
                 p.x - star.x, p.y - star.y, p.z - star.z,
                 *((np.array([p.vx - star.vx, p.vy - star.vy, p.vz - star.vz])
-                   / g.rebound_sqrt_g()).tolist()))))
+                   / g.rebound_sqrt_g()).tolist()), 0.0, 0.0, 0.0)))
         (run_dir / f"Out{name}_{step * 1000:012d}.dat").write_text("\n".join(lines) + "\n")
     return ids
 
@@ -122,3 +122,19 @@ def test_list_out_files_orders_by_step(tmp_path):
     (tmp_path / "Outy_000000000001.dat").write_text("")
     assert [p.name for p in g.list_out_files(tmp_path, "x")] == [
         "Outx_000000000005.dat", "Outx_000000000200.dat", "Outx_000000001000.dat"]
+
+
+def test_param_dat_uses_genga_parser_syntax():
+    # GENGA matches whole tokens: "key =" for most keys, but the two column
+    # formats are "Input file Format:" / "Output file Format:" (colon, no "=").
+    config = {"integration": {"dt_yr": 1, "maxtime": 100000, "time_step": 1000,
+                              "exit_max_distance": 1000.0},
+              "star": {"mass": 1.0}}
+    rows = np.array([[0, 1e-3, 1e-10, 1, 0, 0, 0, 1, 0], [1, 0.0, 1e-10, 2, 0, 0, 0, 1, 0]])
+    text = g.build_param_text(config, "x", rows, {})
+    lines = text.splitlines()
+    assert "Input file Format: << i m r x y z vx vy vz >>" in lines
+    assert "Output file Format: << t i m r x y z vx vy vz Sx Sy Sz >>" in lines
+    assert not any("Format =" in l for l in lines)
+    assert "Integration steps = 100000" in lines
+    assert any(l.startswith("Time step in days = 365.2") for l in lines)
