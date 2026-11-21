@@ -73,7 +73,7 @@ def _write_out_files(sim, run_dir, name, n_out, drop_after=None):
                 continue
             star = sim.particles[0]
             lines.append(" ".join(repr(v) for v in (
-                sim.t * g.rebound_sqrt_g() / g.TWO_PI, ids[p.name], p.m, 1e-10,
+                sim.t * g.rebound_sqrt_g() / (g.GENGA_YEAR_DAYS * g.K_GAUSS), ids[p.name], p.m, 1e-10,
                 p.x - star.x, p.y - star.y, p.z - star.z,
                 *((np.array([p.vx - star.vx, p.vy - star.vy, p.vz - star.vz])
                    / g.rebound_sqrt_g()).tolist()))))

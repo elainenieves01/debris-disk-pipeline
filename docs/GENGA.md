@@ -1,7 +1,7 @@
 # GENGA support
 
-Status: **step 1 (inputs out, archive back) written and unit-tested; not yet run
-against a real GENGA binary.**
+Status: **step 1 (inputs out, archive back) written and unit-tested. GENGA built and
+smoke-tested on the GPU machine (see "GPU machine"); our own inputs not yet run through it.**
 
 ## Workflow
 
@@ -42,7 +42,7 @@ GENGA is G=1, AU, Msun, time unit day' = day/k (k = 0.01720209895). REBOUND's
 |---|---|---|
 | Test particles | `Use Test Particles = 1`, `Particle Minimum Mass` = half the smallest MP mass (matches REBOUND `N_active`) | TPs feel GP+MPs, don't act on anything |
 | Collisions | no documented off switch; every body gets r = 1e-10 AU so merging is effectively impossible | zero entries in `Collisions<name>.dat` |
-| Output time column | assumed to be 2π day' per "year" | first Out file's `t` vs step×dt; else use `convert --time-scale` |
+| Output time column | **verified**: Julian years (365.25 d); converter uses it | done (smoke test: 2000×6 d → t = 32.8542) |
 | Escapes | `Outer truncation radius = exit_max_distance`; GENGA does not drop e>1 bodies, `convert` does (as the pipeline does); `--keep-unbound` disables | `Ejections<name>.dat` |
 | Inner truncation | 1 AU (GENGA default 0.2) | n/a for disks at ≥ 70 AU |
 | Output volume | text, one file per output (10 000 files × 1801 lines for the 10 Myr runs) | consider `Use output binary files = 1` + reader |
@@ -63,3 +63,27 @@ tools do; tests/test_genga_io.py does too). See `src/utilities/archive_names.py`
 3. Native GENGA reader (no REBOUND archive) + figures, so the two post-processing paths
    can be diffed for information lost in conversion.
 4. Launch/fetch integration (`compute.remotes` entry for the GPU host).
+
+## GPU machine (inctgpuserv, elaine@10.16.39.89)
+
+RTX 5080 (SM 12.0), CUDA 13.4 at /usr/local/cuda (not on PATH), gcc 15.2, no Slurm, no conda.
+Source: `~/genga` (git clone of https://bitbucket.org/sigrimm/genga, commit feb7871).
+
+```bash
+export PATH=/usr/local/cuda/bin:$PATH
+cd ~/genga/source && make SM=120
+```
+
+One local patch was needed: CUDA 13 removed `clockRate`, `memoryClockRate` and
+`deviceOverlap` from `cudaDeviceProp`; `Host2.cu` now reads them with
+`cudaDeviceGetAttribute` (diagnostic line in master.out only). `git -C ~/genga diff` shows it.
+Smoke test (`~/genga_smoke`, bundled 2048-body example, 2000 steps): 2.7 s, relative
+energy drift ~1e-16.
+
+Python env on the GPU machine: Miniconda in `~/miniconda3`, env `debris_disk_env`
+(Python 3.12, same pins as `environment.yml`: rebound 5.0.0, numpy 2.4.6, pandas 3.0.3,
+scipy 1.17.1, matplotlib 3.10.9, PyYAML 6.0.3, pytest). Created with
+`conda create -n debris_disk_env --override-channels -c conda-forge python=3.12 pip`
+then `pip install` of the pins, because conda 26 refuses the `defaults` channel until
+Anaconda's Terms of Service are accepted (a decision left to the user).
+Activate: `source ~/miniconda3/bin/activate debris_disk_env`.

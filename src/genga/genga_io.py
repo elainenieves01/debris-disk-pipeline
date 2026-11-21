@@ -23,9 +23,9 @@ through sqrt(G_reb) and the dynamics are identical:
     v_genga [AU/day'] = v_rebound [AU/yr] / sqrt(G_reb)
     dt [days]         = dt [yr] * sqrt(G_reb) / k
 
-ASSUMPTION TO VERIFY ON THE GPU MACHINE: GENGA's output time column ("years")
-equals 2 pi day'. Check with a short run (the converter's --time-scale flag
-multiplies the resulting REBOUND-year time if it does not).
+GENGA's output time column is in Julian years of 365.25 days (verified on the
+GPU machine: 2000 steps of 6 d wrote t = 32.8542 = 12000/365.25), so
+t_code = t_out * 365.25 * k and t_REBOUND[yr] = t_code / sqrt(G_reb).
 """
 
 import argparse
@@ -40,6 +40,7 @@ import numpy as np
 
 K_GAUSS = 0.01720209895
 TWO_PI = 2.0 * np.pi
+GENGA_YEAR_DAYS = 365.25  # length of the "year" in GENGA's output time column
 
 OUT_COLUMNS = ("t", "i", "m", "r", "x", "y", "z", "vx", "vy", "vz")
 IN_COLUMNS = ("i", "m", "r", "x", "y", "z", "vx", "vy", "vz")
@@ -279,8 +280,9 @@ def convert(run_dir, archive=None, drop_unbound=True, time_scale=1.0):
             p.vx, p.vy, p.vz = rows_to_rebound_vel(
                 (snap["vx"][r], snap["vy"][r], snap["vz"][r]))
         if len(ids):
-            # GENGA "years" = 2 pi day' (assumed) -> code time -> REBOUND yr
-            sim.t = float(snap["t"][0]) * TWO_PI / sg * time_scale
+            # GENGA Julian years -> days -> code time (day') -> REBOUND yr
+            sim.t = (float(snap["t"][0]) * GENGA_YEAR_DAYS * K_GAUSS / sg
+                     * time_scale)
 
         if drop_unbound:
             star = sim.particles[0]
@@ -311,7 +313,7 @@ def main(argv=None):
     c.add_argument("--keep-unbound", action="store_true",
                    help="do not drop e>1 bodies (the REBOUND pipeline does)")
     c.add_argument("--time-scale", type=float, default=1.0,
-                   help="multiply GENGA's time column by this to get years")
+                   help="extra factor applied to the converted time (normally 1)")
     args = ap.parse_args(argv)
     if args.cmd == "prepare":
         prepare(args.config, args.out)
