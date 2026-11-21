@@ -18,6 +18,8 @@ source "$(conda info --base)/etc/profile.d/conda.sh"
 conda activate "$ENV_NAME"
 
 cd "$REMOTE_DIR"
+# register the run with the watchdog (cron restarts it after a power outage)
+python src/launch/watchdog.py --watch --config "$CONFIG_PATH" || true
 # DEBRIS_UNATTENDED=1: nobody is watching the detached session, so
 # run_simulation.py must warn and continue rather than stop at a prompt.
 tmux new-session -d -s "$SESSION" \

@@ -23,6 +23,11 @@ if squeue -h -n "$JOB" -u "$USER" 2>/dev/null | grep -q .; then
   exit 1
 fi
 
+# register the run with the watchdog (cron restarts it after a power outage)
+if source "$(conda info --base)/etc/profile.d/conda.sh" 2>/dev/null && conda activate "$ENV_NAME" 2>/dev/null; then
+  python src/launch/watchdog.py --watch --config "$CONFIG_PATH" || true
+fi
+
 SCRIPT="logs/slurm/$JOB.sbatch"
 {
   echo "#!/usr/bin/env bash"

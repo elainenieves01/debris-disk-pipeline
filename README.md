@@ -415,6 +415,29 @@ systemctl --user enable debris-sim@<config_name>.service         # enable only; 
 after a clean successful finish. Follow live output with
 `journalctl --user -u debris-sim@<config_name>.service -f`.
 
+### Restarting after a power outage: `watchdog.py`
+
+`src/launch/watchdog.py` runs from cron on barbieri and the work computer (at
+boot and every 15 minutes) and relaunches any *watched* run that is no longer
+alive, using the same launch scripts. The run then resumes from its
+`dump_data.json` checkpoint.
+
+* A run is watched automatically when launched with `launch_tmux.sh` /
+  `launch_slurm.sh`; `watchdog.py --adopt-running` adds runs already going.
+  Old folders with no outcome are never touched.
+* A run with an outcome in `run_metadata.yaml` (finished or failed) is dropped
+  from the list and never restarted.
+* To stop a run **on purpose**, use `python src/launch/watchdog.py --stop <run>`
+  (kills the tmux session / Slurm job *and* unwatches it). Killing it any other
+  way makes the watchdog bring it back within 15 minutes.
+* No restart from t=0 over existing data (a `.bin` without `dump_data.json`),
+  and at most 3 restarts per run per 6 hours.
+* If a Slurm job sits queued for 10+ minutes with no usable node (the work
+  computer's node stays drained after power cuts), it is cancelled and the run
+  starts in tmux instead.
+* `--list` shows each watched run's state; `--dry-run` shows what it would do.
+  Log: `logs/watchdog.log`.
+
 ### Completion / failure notifications
 
 `run_simulation.py` can POST a status line to an [ntfy.sh](https://ntfy.sh)
