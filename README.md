@@ -415,6 +415,27 @@ systemctl --user enable debris-sim@<config_name>.service         # enable only; 
 after a clean successful finish. Follow live output with
 `journalctl --user -u debris-sim@<config_name>.service -f`.
 
+### Extending a finished run (e.g. 10 Myr → 20 Myr)
+
+Every resume (after a crash, or to extend) continues from the **last snapshot
+in `<name>.bin`**, which holds the full integrator state, so no output time is
+saved twice. `dump_data.json` must still be there (it marks the run as
+resumable, and is the fallback if the archive is damaged; that fallback prints
+a WARNING and re-saves the checkpoint's time).
+
+1. Keep a copy of the finished results somewhere the backup jobs don't write
+   (e.g. an external drive): extending appends to the `.bin` and overwrites the
+   figures and report, here and, via the backups, on the other machines.
+2. Make sure `outputs/<name>/` on the machine that will run it holds the
+   `.bin`, `dump_data.json` and `run_metadata.yaml`.
+3. Raise `integration.maxtime` in the config. Leave `time_step` and `dt_yr`
+   as they were.
+4. Launch it as usual. The old `outcome` moves to `previous_completions` in
+   `run_metadata.yaml` while it runs, so the watchdog covers it and
+   `push_outputs.py` never pushes an old copy into it.
+
+The report's wall runtime then covers only the last leg.
+
 ### Restarting after a power outage: `watchdog.py`
 
 `src/launch/watchdog.py` runs from cron on barbieri and the work computer (at

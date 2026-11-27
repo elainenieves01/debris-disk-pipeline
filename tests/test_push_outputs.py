@@ -123,3 +123,11 @@ def test_copy_never_overwrites_newer_or_deletes():
     cmd = push_outputs.build_copy_cmd(cfg, "run", "/o")
     assert "--update" in cmd
     assert not any(a.startswith("--delete") for a in cmd)
+
+
+def test_never_pushes_into_a_run_that_is_going_on_the_receiver():
+    listing, running = push_outputs.parse_listing("a|u1|running\nb|u2|\nc||\n")
+    assert listing == {"a": "u1", "b": "u2", "c": None} and running == {"a"}
+    old = {"run_uuid": "u1", "outcome": "completed", "has_metadata": True}
+    assert push_outputs.plan({"a": old}, listing, running)["a"][0] == "running_there"
+    assert push_outputs.plan({"a": old}, listing, set())["a"][0] == "update"

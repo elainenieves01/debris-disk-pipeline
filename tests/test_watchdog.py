@@ -61,3 +61,7 @@ def test_watch_list_roundtrip_and_restart_counter(tmp_path, monkeypatch):
     assert watchdog.watched_names() == ["runA"]   # the .restarts file is not a run
     watchdog.unwatch("runA")
     assert watchdog.watched_names() == []
+
+
+def test_a_live_run_with_an_old_outcome_stays_watched():
+    assert d(outcome="completed", running=True) == "running"

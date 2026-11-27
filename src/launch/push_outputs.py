@@ -64,7 +64,8 @@ def _remote_outputs(remote_cfg):
 
 
 def remote_listing(remote_cfg):
-    """{run name: run_uuid or None} for every folder in the remote's outputs/."""
+    """({run name: run_uuid or None} for every folder in the remote's outputs/,
+    {names whose run_metadata.yaml there has no outcome, i.e. running there})."""
     user_host = f"{remote_cfg['username']}@{remote_cfg['host']}"
     path = _remote_outputs(remote_cfg)
     outputs = ('"$HOME"/' + shlex.quote(path[2:])) if path.startswith("~/") \
@@ -73,7 +74,9 @@ def remote_listing(remote_cfg):
         f"cd {outputs} 2>/dev/null || exit 0\n"
         f"for d in */; do n=${{d%/}}; "
         f"u=$(grep -m1 '^run_uuid:' \"$n/{RUN_METADATA_FILENAME}\" 2>/dev/null "
-        f"| sed \"s/^run_uuid: *//; s/[\\\"']//g\"); echo \"$n|$u\"; done\n"
+        f"| sed \"s/^run_uuid: *//; s/[\\\"']//g\"); "
+        f"r=; if [ -f \"$n/{RUN_METADATA_FILENAME}\" ] && ! grep -q '^outcome:' \"$n/{RUN_METADATA_FILENAME}\"; "
+        f"then r=running; fi; echo \"$n|$u|$r\"; done\n"
     )
     result = subprocess.run(
         ["ssh", *_ssh_opts(remote_cfg), user_host, "bash", "-s"],
@@ -85,15 +88,21 @@ def remote_listing(remote_cfg):
             "Register this machine's SSH key there once (it asks for the password):\n"
             f"  ssh-copy-id {user_host}"
         )
-    listing = {}
-    for line in result.stdout.splitlines():
-        name, _, uuid = line.partition("|")
+    return parse_listing(result.stdout)
+
+
+def parse_listing(text):
+    listing, running = {}, set()
+    for line in text.splitlines():
+        name, uuid, state = (line.split("|") + ["", ""])[:3]
         if name:
             listing[name] = uuid or None
-    return listing
+            if state == "running":
+                running.add(name)
+    return listing, running
 
 
-def plan(local_runs, remote):
+def plan(local_runs, remote, remote_running=()):
     """
     local_runs: {name: {"run_uuid": str|None, "outcome": str|None,
                         "has_metadata": bool}}
@@ -111,7 +120,12 @@ def plan(local_runs, remote):
         elif name not in remote:
             decisions[name] = ("copy", "not on the cluster yet")
         elif info["run_uuid"] and remote[name]:
-            if info["run_uuid"] == remote[name]:
+            if info["run_uuid"] == remote[name] and name in remote_running:
+                decisions[name] = (
+                    "running_there",
+                    "this run is going (or unfinished) on the receiving machine -- not touched",
+                )
+            elif info["run_uuid"] == remote[name]:
                 decisions[name] = ("update", "same run already on the cluster")
             else:
                 decisions[name] = (
@@ -205,7 +219,7 @@ def push(target="barbieri", outputs_dir=OUTPUTS_DIR, dry_run=False, only=None):
     runs = local_runs(outputs_dir)
     if only is not None:
         runs = {n: i for n, i in runs.items() if n in only}
-    decisions = plan(runs, remote_listing(remote_cfg))
+    decisions = plan(runs, *remote_listing(remote_cfg))
     status = {}
     for name, (action, reason) in decisions.items():
         if action in ("copy", "update"):
@@ -222,7 +236,7 @@ def push(target="barbieri", outputs_dir=OUTPUTS_DIR, dry_run=False, only=None):
             print(f"  {name}: {'verified on ' + target if ok else 'MISMATCH'}")
             for line in differing[:5]:
                 print(f"      {line}", file=sys.stderr)
-        elif action in ("conflict", "exists"):
+        elif action in ("conflict", "exists", "running_there"):
             print(f"  {name}: {reason}", file=sys.stderr)
             status[name] = action
         else:

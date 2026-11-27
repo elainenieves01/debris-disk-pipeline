@@ -20,7 +20,7 @@ from plots import (
     plot_count_histograms,
 )
 from tee_output import start_capturing_stdout, stop_capturing_stdout
-from archive_names import ArchiveNameError, check_archive_names
+from archive_names import ArchiveNameChecker, ArchiveNameError, check_archive_names
 from semimajor_axis import SemimajorAxisSampler
 from rayleigh_cut import (
     RAYLEIGH_KS_WARN_P,
@@ -1104,6 +1104,55 @@ def check_stirrer_disk_coverage(sim, config):
     print("  Continuing at user request.")
 
 
+def load_resume_snapshot(archive_path, checkpoint_time):
+    """The last snapshot of an existing SimulationArchive, if it can be trusted
+    to resume from; otherwise (None, reason).
+
+    The archive holds the full integrator state, and its last snapshot is the
+    true end of what was computed. dump_data.json is written *before* each
+    output is integrated, so it is one output behind: resuming from it re-saves
+    an earlier time after a later one in the archive. To be used, the last
+    snapshot must pass the particle-name check against the first, and must not
+    be older than the checkpoint (a damaged or unrelated archive).
+    """
+    if not os.path.exists(archive_path):
+        return None, "no SimulationArchive"
+    try:
+        archive = rebound.Simulationarchive(str(archive_path))
+        n_snapshots = len(archive)
+        checker = ArchiveNameChecker(str(archive_path))
+        checker.check(archive[0], 0)
+        last = archive[n_snapshots - 1]
+        checker.check(last, n_snapshots - 1)
+    except Exception as error:  # unreadable, truncated, or untrustworthy names
+        return None, f"archive not usable: {error}"
+    if checkpoint_time is not None and last.t < checkpoint_time - 1e-6:
+        return None, (f"archive ends at t={last.t:.6e} yr, before the checkpoint "
+                      f"(t={checkpoint_time:.6e} yr)")
+    return last, ""
+
+
+def remaining_output_times(maxtime, time_step, done_until):
+    """Output times of the 0, time_step, 2*time_step, ... grid that come after
+    `done_until`, up to maxtime."""
+    grid = np.arange(0.0, maxtime + 1, time_step)
+    return grid[grid > done_until + 1e-6 * time_step]
+
+
+def apply_config_to_restored(sim, config):
+    """A snapshot from the archive carries its own settings; the timestep and
+    escape distance follow the config, as on every other (re)start."""
+    gp = config.get("giant_planet")
+    sim.exit_max_distance = float(config["integration"]["exit_max_distance"])
+    new_dt = choose_timestep(
+        sim, config, gp is not None, float(config["star"]["mass"]),
+        float(config["disk"]["amin"]),
+    )
+    if abs(new_dt - sim.dt) > 1e-12 * abs(new_dt):
+        print(f"WARNING: timestep changes at this resume: {sim.dt} -> {new_dt} yr")
+        sim.dt = new_dt
+
+
 def run_simulation(config, config_path=None):
     terminal_buffer = start_capturing_stdout()
 
@@ -1111,12 +1160,6 @@ def run_simulation(config, config_path=None):
     time_step = (config["integration"]["time_step"])
 
     start_time = 0.0
-    file_path = dump_path_for(config)
-    dump_condition = config['simulation']["dump"]
-    if dump_condition and os.path.exists(file_path):
-        with open(file_path, "r", encoding="utf-8") as file:
-            dump_data = json.load(file)
-        start_time = dump_data["star"]['time']
     times = np.arange(start_time, maxtime+1, time_step)
 
 
@@ -1138,6 +1181,7 @@ def run_simulation(config, config_path=None):
     dump_condition = config['simulation']["dump"] 
 
 
+    restored = None
     if not dump_condition:
         if os.path.exists(output_file):
             os.remove(output_file)
@@ -1147,15 +1191,23 @@ def run_simulation(config, config_path=None):
             with open(file_path, "r", encoding="utf-8") as file:
                 dump_data = json.load(file)
 
-            start_time = list(dump_data.items())[0][1]["time"]
+            checkpoint_time = list(dump_data.items())[0][1]["time"]
 
-            # Resume on the same output grid as a fresh run, rather than
-            # recomputing it with np.arange(start, maxtime+step, step): that
-            # accumulates floating-point error over many steps and can
-            # overshoot maxtime by a full step.
-            idx = int(np.argmin(np.abs(times - start_time)))
-            times = times[idx:]
-            print(f"Resuming from t={start_time:.6e} yr: {times=}")
+            restored, why_not = load_resume_snapshot(output_file, checkpoint_time)
+            if restored is not None:
+                # Continue after the last saved snapshot: no time is saved twice.
+                start_time = restored.t
+                times = remaining_output_times(maxtime, time_step, start_time)
+                print(f"Resuming from the last archive snapshot, t={start_time:.6e} yr "
+                      f"({len(times)} outputs left)")
+            else:
+                print(f"WARNING: resuming from dump_data.json instead ({why_not})")
+                start_time = checkpoint_time
+                # Resume on the same output grid as a fresh run. This re-saves
+                # the checkpoint's own time.
+                grid = np.arange(0.0, maxtime+1, time_step)
+                times = grid[int(np.argmin(np.abs(grid - start_time))):]
+                print(f"Resuming from t={start_time:.6e} yr: {times=}")
         else:
             print("No existing dump_data.json found; starting fresh run.")
 
@@ -1163,7 +1215,11 @@ def run_simulation(config, config_path=None):
 
 
 
-    sim = build_simulation(config)
+    if restored is not None:
+        sim = restored
+        apply_config_to_restored(sim, config)
+    else:
+        sim = build_simulation(config)
 
     check_stirrer_disk_coverage(sim, config)
 
@@ -1236,7 +1292,7 @@ def run_simulation(config, config_path=None):
 
         E1 = sim.energy()
         dE = abs((E1 - E0) / E0)
-        Noutputs = int((maxtime - start_time)/time_step)
+        Noutputs = len(times)
         
         outputs_done = i + 1
         outputs_remaining = Noutputs - outputs_done

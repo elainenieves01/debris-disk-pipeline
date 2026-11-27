@@ -70,10 +70,12 @@ def decide(*, outcome, running, slurm_states, node_ok, queued_age_s, config_foun
            has_dump, has_bin, recent_restarts):
     """Pure decision for one watched run. Returns (action, reason), action one of
     done | running | queued | restart | restart_cancel_pending | skip."""
-    if outcome:
-        return "done", f"outcome recorded: {outcome}"
+    # A live process wins over a recorded outcome: a finished run being
+    # extended still shows its old outcome for the first seconds.
     if running:
         return "running", ""
+    if outcome:
+        return "done", f"outcome recorded: {outcome}"
     if slurm_states:
         if node_ok or queued_age_s < PENDING_GRACE_S:
             return "queued", "Slurm job queued"

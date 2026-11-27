@@ -158,6 +158,13 @@ def _dump_metadata(metadata, run_output_dir):
     return path
 
 
+# What a finished (or failed) invocation records about how it ended.
+COMPLETION_FIELDS = (
+    "outcome", "finished", "wall_runtime_seconds", "initial_particle_count",
+    "final_particle_count", "archive_name_check", "error",
+)
+
+
 def write_run_metadata(metadata, run_output_dir):
     """Write run_metadata.yaml.
 
@@ -168,6 +175,12 @@ def write_run_metadata(metadata, run_output_dir):
     existing = load_run_metadata(run_output_dir)
 
     if existing and existing.get("run_uuid"):
+        # A finished run that is started again (e.g. extended to a longer
+        # maxtime) is running again: move the old result into history so the
+        # watchdog and push_outputs.py don't treat it as finished.
+        if existing.get("outcome"):
+            ended = {k: existing.pop(k) for k in COMPLETION_FIELDS if k in existing}
+            existing.setdefault("previous_completions", []).append(ended)
         existing.setdefault("resumes", []).append(
             {
                 "timestamp": metadata["created"],
