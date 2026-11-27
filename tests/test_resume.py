@@ -1,4 +1,5 @@
 import os
+import subprocess
 import sys
 
 import numpy as np
@@ -13,16 +14,25 @@ import provenance  # noqa: E402
 import run_simulation  # noqa: E402
 
 
+WRITE_ARCHIVE = """
+import sys, rebound
+sim = rebound.Simulation()
+sim.units = ("yr", "AU", "Msun")
+sim.add(m=1.0, name="star")
+sim.add(m=1e-6, a=100.0, name="MP_0")
+sim.integrator = "whfast"
+sim.dt = 1.0
+for t in sys.argv[2:]:
+    sim.integrate(float(t))
+    sim.save_to_file(sys.argv[1])
+"""
+
+
 def _archive(path, times):
-    sim = rebound.Simulation()
-    sim.units = ("yr", "AU", "Msun")
-    sim.add(m=1.0, name="star")
-    sim.add(m=1e-6, a=100.0, name="MP_0")
-    sim.integrator = "whfast"
-    sim.dt = 1.0
-    for t in times:
-        sim.integrate(t)
-        sim.save_to_file(str(path))
+    # Written by another process, as before a real resume. (REBOUND 5.0.0 can
+    # read names back wrong from a small archive written by the same process.)
+    subprocess.run([sys.executable, "-c", WRITE_ARCHIVE, str(path), *map(str, times)],
+                   check=True)
 
 
 def test_resumes_from_the_last_snapshot_not_the_older_checkpoint(tmp_path):
