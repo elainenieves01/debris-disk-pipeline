@@ -10,6 +10,8 @@ The bodies are the ones the eccentricity overlay keeps (Rayleigh sigma cut on e;
 see plot_all_rms_inc_overlay.load_inclination), so the two figures describe the
 same set of bodies. Repeated snapshot times (checkpoint restarts) are dropped.
 
+Each curve gets a power-law fit (whole run, and t >= 1e5 yr) and a slope-1/4 reference line is drawn.
+
 Writes: calibration/rms_inc_lorentzian_overlay.png
 """
 
@@ -29,25 +31,31 @@ import yaml  # noqa: E402
 import plot_all_rms_e_overlay as base  # noqa: E402
 from plot_all_rms_inc_overlay import clean, load_inclination  # noqa: E402
 from plot_lorentzian_rms_e_overlay import (  # noqa: E402
-    PLANET_LABELS, PLANET_STYLES, PSD_COLOURS, completed_runs)
+    PLANET_LABELS, PLANET_STYLES, PSD_COLOURS, IDX, disk_mass, CACHED, FIT_TAG, cached_curve, SUFFIX, add_fits, add_quarter_slope, completed_runs,
+    fit_txt)
 
 
 def main():
     fig, ax = plt.subplots(figsize=(9, 5.5))
+    y_first = []
     for run in completed_runs():
-        psd, planet = run.split("_")[3:5]
+        psd, planet = run.split("_")[IDX:IDX + 2]
         psd = psd[-1]
         cfg = yaml.safe_load((base.OUTPUTS / run / "config.yaml").read_text())
         q = cfg["massive_planetesimals"]["distribution"]["slope"]
-        m_disk = pd.read_csv(base.OUTPUTS / run / "distribution.csv")["mass_earth"].sum()
-        _, t, rms = load_inclination(run)
+        m_disk = disk_mass(run)
+        t, rms = cached_curve(run, "rms_inc_deg") if CACHED else load_inclination(run)[1:]
         t, rms = clean(t, rms)
-        label = (f"PSD2{psd}, {PLANET_LABELS[planet]} planet: M$_{{disk}}$ = {m_disk:.2f} M$_\\oplus$, "
+        label = (f"PSD2{psd}, {PLANET_LABELS[planet]}{'' if planet == 'none' else ' planet'}: M$_{{disk}}$ = {m_disk:.2f} M$_\\oplus$, "
                  f"q = {q}; final RMS i = {rms[-1]:.3f}$^\\circ$")
+        y_first.append(rms[0])
+        p_all, p_late = add_fits(ax, t, rms, PSD_COLOURS[psd])
+        label += f"; {fit_txt(p_all, p_late)}"
         ax.plot(t, rms, color=PSD_COLOURS[psd], linestyle=PLANET_STYLES[planet],
                 linewidth=1.8, label=label)
         print(f"{run}: q = {q}, first RMS inc = {rms[0]:.3e} deg, final RMS inc = {rms[-1]:.3e} deg "
               f"at t = {t[-1]:.3g} yr")
+    add_quarter_slope(ax, 0.5 * min(y_first))
     ax.set_xscale("log")
     ax.set_yscale("log")
     ax.set_xlabel("Time (yr)")
@@ -57,7 +65,7 @@ def main():
     for side in ("top", "right"):
         ax.spines[side].set_visible(False)
     ax.legend(loc="upper left", bbox_to_anchor=(1.02, 1), fontsize=8, frameon=False)
-    out = base.OUT_DIR / "rms_inc_lorentzian_overlay.png"
+    out = base.OUT_DIR / f"rms_inc_lorentzian_overlay{SUFFIX}{FIT_TAG}.png"
     fig.savefig(out, dpi=200, bbox_inches="tight")
     print(f"saved {out}")
 
