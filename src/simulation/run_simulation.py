@@ -1153,6 +1153,20 @@ def apply_config_to_restored(sim, config):
         sim.dt = new_dt
 
 
+def log_removal(run_output_dir, t, p, reason):
+    """Append one removed body and why to removals.csv (reason: 'escape' = beyond exit_max_distance,
+    'unbound' = e > 1 or e < 0). Written at removal time so the reason need not be reconstructed later."""
+    path = os.path.join(run_output_dir, "removals.csv")
+    new = not os.path.exists(path)
+    name = p.name or ""
+    role = "TP" if name.startswith("TP_") else "MP" if name.startswith("MP_") else name
+    r = float(np.sqrt(p.x**2 + p.y**2 + p.z**2))
+    with open(path, "a", encoding="utf-8") as f:
+        if new:
+            f.write("time_yr,name,role,reason,e,r_AU,a_AU\n")
+        f.write(f"{t:.6f},{name},{role},{reason},{p.e:.8g},{r:.8g},{p.a:.8g}\n")
+
+
 def run_simulation(config, config_path=None):
     terminal_buffer = start_capturing_stdout()
 
@@ -1185,6 +1199,9 @@ def run_simulation(config, config_path=None):
     if not dump_condition:
         if os.path.exists(output_file):
             os.remove(output_file)
+        removals_csv = os.path.join(run_output_dir, "removals.csv")
+        if os.path.exists(removals_csv):
+            os.remove(removals_csv)
     else:
         file_path = dump_path
         if file_path.exists():
@@ -1255,6 +1272,7 @@ def run_simulation(config, config_path=None):
 
             for index in reversed(escaped_indices):
                 print(f"Removing escaped particle at index {index}")
+                log_removal(run_output_dir, sim.t, sim.particles[index], "escape")
                 sim.remove(index)
 
                 print(f"Remaining particles: {sim.N}")
@@ -1284,6 +1302,7 @@ def run_simulation(config, config_path=None):
                 f"{role} was removed at index {index} for unbound orbit "
                 f"(e={p.e:.6f})"
             )
+            log_removal(run_output_dir, sim.t, p, "unbound")
             sim.remove(index)
 
             print(f"Remaining particles: {sim.N}")
