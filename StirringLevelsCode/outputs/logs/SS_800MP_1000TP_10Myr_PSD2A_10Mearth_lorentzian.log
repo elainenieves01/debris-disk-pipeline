@@ -1,0 +1,15 @@
+
+Analyzing simulation /Volumes/DebrisDiskDrive/archive_20Myr/SS_800MP_1000TP_10Myr_PSD2A_10Mearth_lorentzian/SS_800MP_1000TP_10Myr_PSD2A_10Mearth_lorentzian.bin
+
+Loading simulation archive...
+Loading complete
+
+Attempting to classify objects in simulation:
+	 Any object with mass at or below 1.00e-1 MEarth will be classed as debris
+
+Bodies inferred from initial simulation snapshot:
+	 - 2 non-debris bodies, with total mass 1.00e0 MSun
+	 - 1800 debris bodies, with total mass 3.00e-6 MSun (1.00e0 MEarth)
+
+Running stirring analysis (started at 2026-12-15 15:27:29)...
+	 Snapshot 1 of 1001 analysed	 Snapshot 2 of 1001 analysed	 Snapshot 3 of 1001 analysed	 Snapshot 4 of 1001 analysed	 Snapshot 5 of 1001 analysed	 Snapshot 6 of 1001 analysed	 Snapshot 7 of 1001 analysed	 Snapshot 8 of 1001 analysed	 Snapshot 9 of 1001 analysed	 Snapshot 10 of 1001 analysed	 Snapshot 11 of 1001 analysed	 Snapshot 12 of 1001 analysed	 Snapshot 13 of 1001 analysed	 Snapshot 14 of 1001 analysed	 Snapshot 15 of 1001 analysed	 Snapshot 16 of 1001 analysed	 Snapshot 17 of 1001 analysed	 Snapshot 18 of 1001 analysed	 Snapshot 19 of 1001 analysed	 Snapshot 20 of 1001 analysed	 Snapshot 21 of 1001 analysed	 Snapshot 22 of 1001 analysed	 Snapshot 23 of 1001 analysed	 Snapshot 24 of 1001 analysed	 Snapshot 25 of 1001 analysed	 Snapshot 26 of 1001 analysed	 Snapshot 27 of 1001 analysed	 Snapshot 28 of 1001 analysed	 Snapshot 29 of 1001 analysed	 Snapshot 30 of 1001 analysed	 Snapshot 31 of 1001 analysed	 Snapshot 32 of 1001 analysed	 Snapshot 33 of 1001 analysed	 Snapshot 34 of 1001 analysed

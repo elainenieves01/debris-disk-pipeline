@@ -1,0 +1,143 @@
+run_name: SS_800MP_1000TP_10Myr_PSD2C_100Mearth_lorentzian
+run_uuid: 31ffdb47-a635-41e8-bfb9-8246565a015e
+created: '2026-11-10T13:38:22-03:00'
+command: src/simulation/run_simulation.py config/SS_800MP_1000TP_10Myr_PSD2C_100Mearth_lorentzian.yaml
+config:
+  source_path: config/SS_800MP_1000TP_10Myr_PSD2C_100Mearth_lorentzian.yaml
+  frozen_copy: config.yaml
+git:
+  available: true
+  commit: e6eb8eafd27d67e3d7c4d2a3c2b1410aa120fe0a
+  short: e6eb8ea
+  branch: main
+  describe: e6eb8ea-dirty
+  dirty: true
+  dirty_files:
+  - README.md
+  - calibration/plot_all_rms_e_overlay.py
+  - calibration/rms_e_all_runs_fits.md
+  - calibration/rms_e_all_runs_overlay.png
+  - calibration/rms_e_all_runs_plus_stir_overlay.png
+  - notebooks/mass_model_playground.ipynb
+  - outputs/SS_800MP_10Myr_1Mearth_slopeq2.5/SS_800MP_10Myr_1Mearth_slopeq2.5.bin
+  - outputs/SS_800MP_10Myr_1Mearth_slopeq2.5/environment.txt
+  - outputs/SS_800MP_10Myr_1Mearth_slopeq2.5/run_metadata.yaml
+  - src/diagnostics/report.py
+  - src/launch/fetch_outputs.py
+  - src/launch/remote.py
+  - src/launch/run_log.py
+  - src/simulation/run_simulation.py
+  - tests/test_launch_simulation.py
+software:
+  python: 3.12.14
+  rebound: 5.0.0
+  numpy: 2.4.6
+  pandas: 3.0.3
+  matplotlib: 3.10.9
+  pyyaml: 6.0.3
+host:
+  hostname: elaines
+  platform: Linux-6.8.0-147-generic-x86_64-with-glibc2.39
+resumes:
+- timestamp: '2026-11-12T13:37:05-03:00'
+  command: src/simulation/run_simulation.py config/SS_800MP_1000TP_10Myr_PSD2C_100Mearth_lorentzian.yaml
+  git:
+    available: true
+    commit: a43a461556cf580a0bbef4e13a30cff4f88722b4
+    short: a43a461
+    branch: main
+    describe: a43a461-dirty
+    dirty: true
+    dirty_files:
+    - README.md
+    - calibration/plot_all_rms_e_overlay.py
+    - calibration/rms_e_all_runs_fits.md
+    - calibration/rms_e_all_runs_overlay.png
+    - calibration/rms_e_all_runs_plus_stir_overlay.png
+    - notebooks/mass_model_playground.ipynb
+    - outputs/SS_800MP_10Myr_1Mearth_slopeq2.5/SS_800MP_10Myr_1Mearth_slopeq2.5.bin
+    - outputs/SS_800MP_10Myr_1Mearth_slopeq2.5/environment.txt
+    - outputs/SS_800MP_10Myr_1Mearth_slopeq2.5/run_metadata.yaml
+    - src/diagnostics/report.py
+    - src/launch/fetch_outputs.py
+    - src/launch/remote.py
+    - src/launch/run_log.py
+    - src/simulation/run_simulation.py
+    - tests/test_launch_simulation.py
+  software:
+    python: 3.12.14
+    rebound: 5.0.0
+    numpy: 2.4.6
+    pandas: 3.0.3
+    matplotlib: 3.10.9
+    pyyaml: 6.0.3
+- timestamp: '2026-11-12T14:23:09-03:00'
+  command: src/simulation/run_simulation.py config/SS_800MP_1000TP_10Myr_PSD2C_100Mearth_lorentzian.yaml
+  git:
+    available: true
+    commit: 2822b0ee1e795a28fe7ccff345960467fd0a97ab
+    short: 2822b0e
+    branch: main
+    describe: 2822b0e-dirty
+    dirty: true
+    dirty_files:
+    - README.md
+    - calibration/plot_all_rms_e_overlay.py
+    - calibration/rms_e_all_runs_fits.md
+    - calibration/rms_e_all_runs_overlay.png
+    - calibration/rms_e_all_runs_plus_stir_overlay.png
+    - notebooks/mass_model_playground.ipynb
+    - outputs/SS_800MP_10Myr_1Mearth_slopeq2.5/SS_800MP_10Myr_1Mearth_slopeq2.5.bin
+    - outputs/SS_800MP_10Myr_1Mearth_slopeq2.5/environment.txt
+    - outputs/SS_800MP_10Myr_1Mearth_slopeq2.5/run_metadata.yaml
+    - src/diagnostics/report.py
+    - src/launch/fetch_outputs.py
+    - src/launch/remote.py
+    - src/launch/run_log.py
+    - src/simulation/run_simulation.py
+    - tests/test_launch_simulation.py
+  software:
+    python: 3.12.14
+    rebound: 5.0.0
+    numpy: 2.4.6
+    pandas: 3.0.3
+    matplotlib: 3.10.9
+    pyyaml: 6.0.3
+- timestamp: '2026-11-16T17:52:43-03:00'
+  command: src/simulation/run_simulation.py config/SS_800MP_1000TP_10Myr_PSD2C_100Mearth_lorentzian.yaml
+  git:
+    available: true
+    commit: f2a53be557c5c416a625f1cd74240ce535bdfe94
+    short: f2a53be
+    branch: main
+    describe: f2a53be-dirty
+    dirty: true
+    dirty_files:
+    - README.md
+    - calibration/plot_all_rms_e_overlay.py
+    - calibration/rms_e_all_runs_fits.md
+    - calibration/rms_e_all_runs_overlay.png
+    - calibration/rms_e_all_runs_plus_stir_overlay.png
+    - notebooks/mass_model_playground.ipynb
+    - outputs/SS_800MP_10Myr_1Mearth_slopeq2.5/SS_800MP_10Myr_1Mearth_slopeq2.5.bin
+    - outputs/SS_800MP_10Myr_1Mearth_slopeq2.5/environment.txt
+    - outputs/SS_800MP_10Myr_1Mearth_slopeq2.5/run_metadata.yaml
+    - src/diagnostics/report.py
+    - src/launch/fetch_outputs.py
+    - src/launch/remote.py
+    - src/launch/run_log.py
+    - src/simulation/run_simulation.py
+    - tests/test_launch_simulation.py
+  software:
+    python: 3.12.14
+    rebound: 5.0.0
+    numpy: 2.4.6
+    pandas: 3.0.3
+    matplotlib: 3.10.9
+    pyyaml: 6.0.3
+finished: '2026-11-18T16:48:46-03:00'
+wall_runtime_seconds: 168348.1
+outcome: completed
+initial_particle_count: 1802
+final_particle_count: 1802
+archive_name_check: ok

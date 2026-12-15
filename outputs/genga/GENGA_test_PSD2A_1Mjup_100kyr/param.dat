@@ -1,0 +1,21 @@
+Time step in days = 365.24999999999994
+Integration steps = 100000
+Output name = GENGA_test_PSD2A_1Mjup_100kyr
+Energy output interval = 1000
+Coordinates output interval = 1000
+Number of outputs per interval = 1
+Use output binary files = 0
+Output file Format: << t i m r x y z vx vy vz Sx Sy Sz >>
+FormatS = 0
+FormatT = 0
+FormatP = 1
+FormatO = 0
+Input file = initial.dat
+Input file Format: << i m r x y z vx vy vz >>
+Central Mass = 1.0
+Order of integrator = 2
+Outer truncation radius = 1000.0
+Inner truncation radius = 1.0
+Use Test Particles = 1
+Particle Minimum Mass = 1.1006069084964264e-09
+Restart timestep = 0

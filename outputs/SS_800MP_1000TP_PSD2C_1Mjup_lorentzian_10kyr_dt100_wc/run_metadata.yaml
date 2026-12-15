@@ -1,0 +1,58 @@
+run_name: SS_800MP_1000TP_PSD2C_1Mjup_lorentzian_10kyr_dt100_wc
+run_uuid: 00cdc877-3c06-4105-b8e6-12bb7c642c30
+created: '2026-12-14T20:42:23-03:00'
+command: src/simulation/run_simulation.py config/SS_800MP_1000TP_PSD2C_1Mjup_lorentzian_10kyr_dt100_wc.yaml
+config:
+  source_path: config/SS_800MP_1000TP_PSD2C_1Mjup_lorentzian_10kyr_dt100_wc.yaml
+  frozen_copy: config.yaml
+git:
+  available: true
+  commit: 04784e596042c3e2b008062f3c1db3e9e4264afe
+  short: 04784e5
+  branch: main
+  describe: 04784e5-dirty
+  dirty: true
+  dirty_files:
+  - README.md
+  - calibration/plot_lorentzian_rms_120au_cut.py
+  - calibration/plot_lorentzian_rms_e_overlay.py
+  - calibration/plot_lorentzian_rms_inc_overlay.py
+  - calibration/rms_e_lorentzian_overlay.png
+  - calibration/rms_e_lorentzian_overlay_120AU_cut.png
+  - calibration/rms_inc_lorentzian_overlay.png
+  - calibration/rms_inc_lorentzian_overlay_120AU_cut.png
+  - config/SS_800MP_1000TP_10Myr_PSD2A_100Mearth_lorentzian.yaml
+  - config/SS_800MP_1000TP_10Myr_PSD2A_1Mjup_lorentzian.yaml
+  - config/SS_800MP_1000TP_10Myr_PSD2A_500Mearth_lorentzian.yaml
+  - config/SS_800MP_1000TP_10Myr_PSD2B_100Mearth_lorentzian.yaml
+  - config/SS_800MP_1000TP_10Myr_PSD2B_1Mjup_lorentzian.yaml
+  - config/SS_800MP_1000TP_10Myr_PSD2B_500Mearth_lorentzian.yaml
+  - config/SS_800MP_1000TP_10Myr_PSD2C_100Mearth_lorentzian.yaml
+  - config/SS_800MP_1000TP_10Myr_PSD2C_1Mjup_lorentzian.yaml
+  - config/SS_800MP_1000TP_10Myr_PSD2C_500Mearth_lorentzian.yaml
+  - outputs/SS_800MP_10Myr_1Mearth_slopeq2.5/SS_800MP_10Myr_1Mearth_slopeq2.5.bin.before_resume_0.32Myr
+  - outputs/SS_800MP_10Myr_1Mearth_slopeq2.5/environment.txt
+  - outputs/SS_800MP_10Myr_1Mearth_slopeq2.5/run_metadata.yaml
+  - scripts/remote/launch_slurm.sh
+  - scripts/remote/launch_tmux.sh
+  - simulation_log.csv
+  - src/launch/push_outputs.py
+  - src/simulation/run_simulation.py
+  - src/utilities/provenance.py
+  - tests/test_push_outputs.py
+software:
+  python: 3.12.14
+  rebound: 5.0.0
+  numpy: 2.4.6
+  pandas: 3.0.3
+  matplotlib: 3.10.9
+  pyyaml: 6.0.3
+host:
+  hostname: elaines
+  platform: Linux-6.8.0-147-generic-x86_64-with-glibc2.39
+finished: '2026-12-14T21:25:32-03:00'
+wall_runtime_seconds: 2581.5
+outcome: completed
+initial_particle_count: 1802
+final_particle_count: 1802
+archive_name_check: ok

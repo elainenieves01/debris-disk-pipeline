@@ -1,0 +1,25 @@
+run_name: SS_800MP_1000TP_PSD2A_10Mearth_lorentzian_10kyr_dt100
+run_uuid: 583bbf5e-2be2-49c6-a42a-b6ad33c5d9a8
+created: '2026-12-14T16:21:36+00:00'
+command: src/simulation/run_simulation.py config/SS_800MP_1000TP_PSD2A_10Mearth_lorentzian_10kyr_dt100.yaml
+config:
+  source_path: config/SS_800MP_1000TP_PSD2A_10Mearth_lorentzian_10kyr_dt100.yaml
+  frozen_copy: config.yaml
+git:
+  available: false
+software:
+  python: 3.12.14
+  rebound: 5.0.0
+  numpy: 2.4.6
+  pandas: 3.0.3
+  matplotlib: 3.10.9
+  pyyaml: 6.0.3
+host:
+  hostname: barbieri
+  platform: Linux-5.15.0-203-generic-x86_64-with-glibc2.35
+finished: '2026-12-14T17:54:15+00:00'
+wall_runtime_seconds: 5528.4
+outcome: completed
+initial_particle_count: 1802
+final_particle_count: 1802
+archive_name_check: ok

@@ -18,7 +18,7 @@ giant_planet: null
 integration:
   exit_max_distance: 1000.0
   integrator: mercurius
-  maxtime: 10000000
+  maxtime: 20000000
   time_step: 1000
   dt_yr: 1
   timestep_fraction_of_planet_period:

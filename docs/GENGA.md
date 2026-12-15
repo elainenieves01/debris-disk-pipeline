@@ -1,7 +1,8 @@
 # GENGA support
 
 Status: **step 1 (inputs out, archive back) written and unit-tested. GENGA built and
-smoke-tested on the GPU machine (see "GPU machine"); our own inputs not yet run through it.**
+smoke-tested on the GPU machine (see "GPU machine"). A first run of our own inputs was
+accepted but slow (see "Speed so far"); `convert` is not yet tested on real GENGA output.**
 
 ## Folder layout
 
@@ -62,8 +63,8 @@ tools do; tests/test_genga_io.py does too). See `src/utilities/archive_names.py`
 
 ## Next steps
 
-1. Build GENGA on the GPU machine; run `prepare` on the PSD2A 1 Mjup config and a short
-   (e.g. 100 kyr) GENGA run; resolve the table above.
+1. Time the short cases in `scripts/genga/bench_encounters.sh` to decide whether GENGA is
+   worth using for dense-ring runs; resolve the table above.
 2. Full 10 Myr run vs the existing Mercurius result: compare rms e/i, a–e, survivors.
 3. Native GENGA reader (no REBOUND archive) + figures, so the two post-processing paths
    can be diffed for information lost in conversion.
@@ -83,7 +84,27 @@ One local patch was needed: CUDA 13 removed `clockRate`, `memoryClockRate` and
 `deviceOverlap` from `cudaDeviceProp`; `Host2.cu` now reads them with
 `cudaDeviceGetAttribute` (diagnostic line in master.out only). `git -C ~/genga diff` shows it.
 Smoke test (`~/genga_smoke`, bundled 2048-body example, 2000 steps): 2.7 s, relative
-energy drift ~1e-16.
+energy error a few 1e-11.
+
+The GPU is shared (no scheduler): check `nvidia-smi` before starting a run.
+
+### Speed so far
+
+PSD2A 1 Mjup ring (801 massive + 1000 test particles, dt = 1 yr), one run, stopped by hand:
+
+- first 1000 steps: 637 s (0.64 s/step), relative energy error 1.3e-6, no collisions or ejections
+- close-encounter pairs grew during the run; speed after step 1000 was not measured
+- the REBOUND/CPU 10 Myr run of this config averaged about 0.02 s/step, so at 0.64 s/step
+  GENGA is about 33x slower (about 74 days for 10 Myr)
+- it is not recorded whether other jobs were sharing the GPU during that run
+
+Untested explanation: MP critical radii (n1 = 3 Hill radii) overlap many neighbours in the
+narrow ring, giving large close-encounter groups. Benchmark (copies of the test inputs,
+300 steps each, refuses to start if the GPU is in use):
+
+```bash
+bash ~/runs/bench_encounters.sh
+```
 
 Python env on the GPU machine: Miniconda in `~/miniconda3`, env `debris_disk_env`
 (Python 3.12, same pins as `environment.yml`: rebound 5.0.0, numpy 2.4.6, pandas 3.0.3,
