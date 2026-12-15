@@ -1,0 +1,21 @@
+self-check OK: period ratio = p/q; Neptune 3:2 = 39.4, 2:1 = 47.7 AU; Jupiter interior 2:1 = 3.28 AU
+
+run overlay: SS_800MP_10Myr_PSD2B_100Mearth_lorentzian  (t = 0 -> 1e+07 yr), 800 MP, 0 TP; planet a: 77.132 -> 77.121 AU
+
+config: config.yaml
+planet a = 77.1323 AU, mu = 3.003e-04, R_Hill = 3.582 AU, P = 677.4 yr
+chaotic zone (1.3 mu^2/7): 67.25 - 87.01 AU
+disk: a in [95, 105] AU, center 100, sigma 1
+
+mu^(1/3) = 0.067: eq. 7 is only trustworthy for e >> this; below it the true width lies between eq. 8 and eq. 7 (treat e < mu^(1/3) columns as upper-end estimates)
+
+half-widths in AU: eq. 7 (pendulum) at the listed e; 'e->0 reach' is eq. 8 (1st order only, extends inward from a_res)
+  p:q ord    a_res       f  e->0 reach   e=0.01   e=0.05    e=0.1   overlaps disk (e=0.05)
+  5:4   1   89.504   3.520       1.090    0.724    1.619    2.289                         
+  4:3   1   93.439   2.711       1.060    0.678    1.515    2.143                         
+  3:2   1  101.072   1.896       1.048    0.638    1.426    2.016                      YES
+  5:3   2  108.427   4.045         nan    0.103    0.517    1.035                         
+  7:4   3  112.011  10.531         nan    0.018    0.196    0.554                         
+  2:1   1  122.440   0.270       0.450    0.321    0.717    1.014                         
+
+wrote calibration/GP_Semimajor_Axis_vs_Mass_Lorentizan_Runs_NoTP/SS_800MP_10Myr_PSD2B_100Mearth_lorentzian.png

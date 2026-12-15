@@ -1,4 +1,4 @@
-# Late-time power-law slopes p (y = A t^p), massive planetesimals
+# Late-time power-law slopes p (y = A t^p), massive planetesimals, record to 10 Myr
 
 | PSD | planet | RMS e, t>=1e5 | RMS e, t>=1e6 | RMS inc, t>=1e5 | RMS inc, t>=1e6 |
 |---|---|---|---|---|---|

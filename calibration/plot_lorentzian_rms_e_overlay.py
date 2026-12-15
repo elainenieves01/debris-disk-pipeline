@@ -81,11 +81,37 @@ FIT_MIN = float(sys.argv[sys.argv.index("--fit-min") + 1]) if "--fit-min" in sys
 FIT_TAG = "" if FIT_MIN == base.FIT_T_MIN else f"_fit1e{np.log10(FIT_MIN):.0f}"
 FIT_TEX = f"10$^{np.log10(FIT_MIN):.0f}$"
 CACHED = "--cached" in sys.argv
+#   --tmax 2e7     end of the record (default 1e7 yr = the 10 Myr runs); other values use their own
+#                  saved curves and add e.g. "_20Myr" to every file name
+TMAX = float(sys.argv[sys.argv.index("--tmax") + 1]) if "--tmax" in sys.argv else 1e7
+TMAX_TAG = "" if TMAX == 1e7 else f"_{TMAX / 1e6:.0f}Myr"
+#   --tp           test particles instead of massive planetesimals (saved curves only, so --cached
+#                  is needed); "_TP" is added to every file name
+TP = "--tp" in sys.argv
+ROLE = "test_particle" if TP else "massive_planetesimal"
+ROLE_TAG = "_TP" if TP else ""
+ROLE_LABEL = "test particles" if TP else "massive planetesimals"
+ROLE_SHORT = "TPs" if TP else "MPs"
+#   --raw          curves with no Rayleigh cut (saved by make_raw_curves.py, so --cached is needed);
+#                  "_raw" is added to every file name
+RAW = "--raw" in sys.argv
+if RAW:
+    ROLE_TAG += "_raw"
+    ROLE_LABEL += " (raw, no Rayleigh cut)"
+#   --disk         only bodies with 85 <= a <= 130 AU at each snapshot, no Rayleigh cut
+#                  (make_raw_curves.py --disk); "_disk" is added to every file name
+DISK = "--disk" in sys.argv
+if DISK:
+    ROLE_TAG += "_disk"
+    ROLE_LABEL += " (85 <= a <= 130 AU)"
+if (TP or RAW or DISK) and not CACHED and Path(sys.argv[0]).name.startswith("plot_lorentzian_rms_"):
+    raise SystemExit("--tp / --raw / --disk need --cached: read the curves first")
+CURVES_CSV = base.OUT_DIR / "data" / f"lorentzian_rms_curves{SUFFIX}{TMAX_TAG}{ROLE_TAG}.csv"
 
 
 def cached_curve(run, quantity):
     """(t, y) of one run from calibration/data/lorentzian_rms_curves<suffix>.csv."""
-    curves = pd.read_csv(base.OUT_DIR / "data" / f"lorentzian_rms_curves{SUFFIX}.csv")
+    curves = pd.read_csv(CURVES_CSV)
     c = curves[(curves["run"] == run) & (curves["quantity"] == quantity)]
     if c.empty:
         raise SystemExit(f"{run} is not in the saved curves; rerun fit_lorentzian_late_slopes.py")
@@ -114,7 +140,7 @@ def completed_runs():
     if CACHED:
         # the saved curves are a frozen record; runs that have since been restarted
         # (e.g. extended past 10 Myr) no longer carry an "outcome" and must stay in
-        curves = pd.read_csv(base.OUT_DIR / "data" / f"lorentzian_rms_curves{SUFFIX}.csv",
+        curves = pd.read_csv(CURVES_CSV,
                              usecols=["run"])
         order = list(PLANET_STYLES)
         return sorted(curves["run"].unique(),
@@ -157,19 +183,19 @@ def main():
                     markersize=6, zorder=6)
         print(f"{run}: M_disk = {m_disk:.3f} Mearth, q = {q}, onset = {base.fmt_onset(t_on)}, "
               f"final RMS e = {rms[-1]:.3e}")
-    add_quarter_slope(ax, 0.5 * min(y_first))
+    add_quarter_slope(ax, 0.5 * min(y_first), t_end=TMAX)
     ax.axhline(base.E_ONSET, color="crimson", linestyle="-.", linewidth=1.2, zorder=1,
                label=f"Fragmentation onset (RMS e = {base.E_ONSET}); dots = time reached")
     ax.set_xscale("log")
     ax.set_yscale("log")
     ax.set_xlabel("Time (yr)")
-    ax.set_ylabel("RMS eccentricity (MPs = massive planetesimals)")
-    ax.set_title("RMS Eccentricity vs Time: completed 10 Myr Lorentzian PSD2 runs")
+    ax.set_ylabel(f"RMS eccentricity ({ROLE_SHORT})")
+    ax.set_title(f"RMS Eccentricity of {ROLE_LABEL} vs Time: completed {TMAX / 1e6:.0f} Myr Lorentzian PSD2 runs")
     ax.grid(alpha=0.25, linewidth=0.6, which="both")
     for side in ("top", "right"):
         ax.spines[side].set_visible(False)
     ax.legend(loc="upper left", bbox_to_anchor=(1.02, 1), fontsize=8, frameon=False)
-    out = base.OUT_DIR / f"rms_e_lorentzian_overlay{SUFFIX}{FIT_TAG}.png"
+    out = base.OUT_DIR / f"rms_e_lorentzian_overlay{SUFFIX}{TMAX_TAG}{ROLE_TAG}{FIT_TAG}.png"
     fig.savefig(out, dpi=200, bbox_inches="tight")
     print(f"saved {out}")
 

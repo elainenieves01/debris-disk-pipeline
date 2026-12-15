@@ -31,7 +31,7 @@ import yaml  # noqa: E402
 import plot_all_rms_e_overlay as base  # noqa: E402
 from plot_all_rms_inc_overlay import clean, load_inclination  # noqa: E402
 from plot_lorentzian_rms_e_overlay import (  # noqa: E402
-    PLANET_LABELS, PLANET_STYLES, PSD_COLOURS, IDX, disk_mass, CACHED, FIT_TAG, cached_curve, SUFFIX, add_fits, add_quarter_slope, completed_runs,
+    PLANET_LABELS, PLANET_STYLES, PSD_COLOURS, IDX, TMAX, TMAX_TAG, disk_mass, CACHED, FIT_TAG, cached_curve, SUFFIX, ROLE_TAG, ROLE_LABEL, ROLE_SHORT, add_fits, add_quarter_slope, completed_runs,
     fit_txt)
 
 
@@ -55,17 +55,17 @@ def main():
                 linewidth=1.8, label=label)
         print(f"{run}: q = {q}, first RMS inc = {rms[0]:.3e} deg, final RMS inc = {rms[-1]:.3e} deg "
               f"at t = {t[-1]:.3g} yr")
-    add_quarter_slope(ax, 0.5 * min(y_first))
+    add_quarter_slope(ax, 0.5 * min(y_first), t_end=TMAX)
     ax.set_xscale("log")
     ax.set_yscale("log")
     ax.set_xlabel("Time (yr)")
-    ax.set_ylabel("RMS inclination (deg) (MPs = massive planetesimals)")
-    ax.set_title("RMS Inclination vs Time: completed 10 Myr Lorentzian PSD2 runs")
+    ax.set_ylabel(f"RMS inclination (deg) ({ROLE_SHORT})")
+    ax.set_title(f"RMS Inclination of {ROLE_LABEL} vs Time: completed {TMAX / 1e6:.0f} Myr Lorentzian PSD2 runs")
     ax.grid(alpha=0.25, linewidth=0.6, which="both")
     for side in ("top", "right"):
         ax.spines[side].set_visible(False)
     ax.legend(loc="upper left", bbox_to_anchor=(1.02, 1), fontsize=8, frameon=False)
-    out = base.OUT_DIR / f"rms_inc_lorentzian_overlay{SUFFIX}{FIT_TAG}.png"
+    out = base.OUT_DIR / f"rms_inc_lorentzian_overlay{SUFFIX}{TMAX_TAG}{ROLE_TAG}{FIT_TAG}.png"
     fig.savefig(out, dpi=200, bbox_inches="tight")
     print(f"saved {out}")
 
