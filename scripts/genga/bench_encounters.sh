@@ -45,6 +45,19 @@ if [[ ${1:-} == setup ]]; then
     exit 0
 fi
 
+# notifications (notify.sh next to this script; silent if absent or unreachable)
+notify() { if [[ -f "$(dirname "$0")/notify.sh" ]]; then bash "$(dirname "$0")/notify.sh" "$@" || true; fi; }
+finish() {
+    local rc=$? lines="" name
+    for case in "${CASES[@]}"; do
+        IFS='|' read -r name _ _ <<< "$case"
+        lines+="$name: $(tail -n1 "$OUT/$name/time$name.dat" 2>/dev/null || echo 'no result') (step, s)"$'\n'
+    done
+    notify "GENGA benchmark ended (exit $rc)" "job ${SLURM_JOB_ID:-local}"$'\n'"$lines"
+}
+trap finish EXIT
+notify "GENGA benchmark started" "job ${SLURM_JOB_ID:-local} on $(hostname)"
+
 for case in "${CASES[@]}"; do
     IFS='|' read -r name _ _ <<< "$case"
     # on a shared machine without a scheduler, do not start next to someone else's job
