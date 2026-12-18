@@ -12,7 +12,9 @@ MASS = {"none": 0.3, "1Mearth": 1, "10Mearth": 10, "25Mearth": 25, "50Mearth": 5
 PSD = {"PSD2A": (2.5, "#2a78d6"), "PSD2B": (3.5, "#eb6834"), "PSD2C": (4.2, "#2ca06b")}
 
 
-RAW = "_raw" if "--raw" in __import__("sys").argv else "_disk" if "--disk" in __import__("sys").argv else ""
+RAW = ("_raw" if "--raw" in __import__("sys").argv else "_disk" if "--disk" in __import__("sys").argv
+       else "_stirred" if "--stirred" in __import__("sys").argv
+       else "_unscattered" if "--unscattered" in __import__("sys").argv else "")
 # --combined: slopes of the curves that take t <= 1e4 yr from the short (100-yr cadence) runs
 # (short_run_included.py writes the tables)
 COMB = "_combined" if "--combined" in __import__("sys").argv else ""
@@ -51,7 +53,9 @@ h = [Line2D([], [], color=col, marker="o", label=f"q = {q} ({p})") for p, (q, co
 h += [Line2D([], [], color="k", marker="o", label="massive planetesimals"),
       Line2D([], [], color="k", ls="--", marker="o", mfc="white", label="test particles")]
 fig.legend(handles=h, loc="upper center", ncol=5, frameon=False, bbox_to_anchor=(0.5, 0.96))
-fig.suptitle("Late-time power-law slope vs planet mass (fits to 20 Myr)" + {"": "", "_raw": " - raw, no Rayleigh cut", "_disk": " - disk only, 85 <= a <= 130 AU"}[RAW]
+fig.suptitle("Late-time power-law slope vs planet mass (fits to 20 Myr)" + {"": "", "_raw": " - raw, no Rayleigh cut", "_disk": " - disk only, 85 <= a <= 130 AU",
+             "_stirred": " - stirred bodies only",
+             "_unscattered": " - stirred + unstirred bodies (scattered excluded)"}[RAW]
              + (" - SHORT RUN SIMULATION INCLUDED" if COMB else ""))
 fig.tight_layout(rect=(0, 0, 1, 0.93))
 fig.savefig(f"slope_vs_planet_mass_1000TP_20Myr{RAW}{COMB}.png", dpi=130)

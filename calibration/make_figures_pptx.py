@@ -30,6 +30,7 @@ CUTS = {  # key: (tag text, fill colour)
     "cmp": ("RAW vs CUTS", "5B3C88"),
     "setup": ("SETUP", "2E6B4F"),
     "gp": ("GIANT PLANET", "2E6B4F"),
+    "stir": ("STIRRING ANALYSIS", "2E6B4F"),
 }
 CUT_NAME = {"raw": "raw", "ray": "Rayleigh cut", "disk": "disk cut"}
 # cut key -> file tag of curve-based figures (untagged files carry the Rayleigh cut)
@@ -175,6 +176,14 @@ section("12. Energy conservation", "Integration accuracy: total energy error at 
 fig("Energy conservation per snapshot, all runs",
     "|(E-E0)/E0| of the whole simulation (all bodies, no cut); jumps coincide with bodies removed. 22 finished runs; error stays below 6e-5.",
     "raw", "energy_conservation_1000TP_20Myr.png")
+
+section("13. Stirring levels", "Stirred / scattered / unstirred bodies at 20 Myr (Costa, Pearce & Krivov 2023 code); all 800 MP + 1000 TP of each run")
+fig("Stirring outcome of every run, by initial semimajor axis",
+    "Rows PSD2A/B/C, columns no planet to 1 M_Jup; each title gives the run's stirred / scattered / unstirred totals. PSD2C 500 Mearth not finished.",
+    "stir", "stirring_panel_all_runs.png")
+fig("Stirred and scattered bodies vs planet mass",
+    "Totals out of 1800 bodies per run at 20 Myr; scattering peaks at 50-100 Mearth and is highest for PSD2C. PSD2C 500 Mearth not finished.",
+    "stir", "stirring_counts_vs_planet_mass_20Myr.png")
 
 section("Appendix A", "RMS curves with fits starting at 1,000,000 yr, with and without the short run")
 for cut in ("raw", "ray", "disk"):
