@@ -1,0 +1,12 @@
+reason,escape (r > 1000 AU),escape (r > 1000 AU),unbound (e>1 or e<0),total
+role,MP,TP,MP,
+run,,,,
+PSD2A_100Mearth,1,2,0,3
+PSD2A_1Mjup,5,13,0,18
+PSD2A_25Mearth,0,0,2,2
+PSD2A_500Mearth,18,27,0,45
+PSD2B_100Mearth,1,1,0,2
+PSD2B_1Mjup,10,22,0,32
+PSD2B_500Mearth,39,69,0,108
+PSD2C_100Mearth,2,3,0,5
+PSD2C_1Mjup,27,28,0,55

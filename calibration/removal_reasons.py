@@ -17,7 +17,9 @@ from pathlib import Path
 import numpy as np, pandas as pd
 
 HERE = Path(__file__).resolve().parent
-DRIVE = Path("/Volumes/DebrisDiskDrive/archive_20Myr")
+# archive folder (one sub-folder per run); on barbieri set RR_ARCHIVE_DIR=$HOME/debris-disk-pipeline/outputs
+DRIVE = Path(os.environ.get("RR_ARCHIVE_DIR", "/Volumes/DebrisDiskDrive/archive_20Myr"))
+NPROC = int(os.environ.get("RR_PROCS", 8))
 CSV = HERE / "data" / "removal_reasons_1000TP.csv"
 DMAX, DT = 1000.0, 1000.0
 T_MAX = 2e7
@@ -62,6 +64,9 @@ def do_run(args):
     with warnings.catch_warnings():
         warnings.simplefilter("ignore")
         sa = rebound.Simulationarchive(f"{run_dir}/{run}.bin")
+        if sa.tmax < T_MAX - 1500:
+            print(f"skip {run}: archive ends at {sa.tmax:.3g} yr", flush=True)
+            return []
         prev = sa[0]
         prev_n = prev.N
         for i in range(1, len(sa)):
@@ -86,6 +91,7 @@ def do_run(args):
                 if verbose:
                     print(f"t={cur.t:.4g} lost={len(lost)} replay={[(v[0][:6], round(v[1],3), round(v[2])) for v in res.values()]} ok={ok}", flush=True)
             prev, prev_n = cur, cur.N
+    pd.DataFrame(rows, columns=COLS).to_csv(CSV.with_name(f"removal_reasons_{run}.csv"), index=False)
     print(f"done {run}: {len(rows)} removed bodies", flush=True)
     return rows
 
@@ -98,7 +104,7 @@ if __name__ == "__main__":
         do_run((str(DRIVE / run), True))
     else:
         dirs = sorted(glob.glob(str(DRIVE / "SS_800MP_1000TP_10Myr_PSD2*_lorentzian")))
-        with Pool(8, maxtasksperchild=1) as pool:
+        with Pool(NPROC, maxtasksperchild=1) as pool:
             res = pool.map(do_run, [(d, False) for d in dirs], chunksize=1)
         pd.DataFrame([r for x in res for r in x], columns=COLS).to_csv(CSV, index=False)
         print("saved", CSV)
