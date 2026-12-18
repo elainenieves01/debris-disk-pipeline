@@ -5,9 +5,9 @@
 # but only if no other compute process is on the (shared) GPU.
 set -euo pipefail
 
-SRC="$HOME/runs/GENGA_test_PSD2A_1Mjup_100kyr"   # inputs from `genga_io.py prepare`
-OUT="$HOME/runs/genga_bench"
-GENGA="$HOME/genga/source/genga"
+SRC="${SRC:-$HOME/runs/GENGA_test_PSD2A_1Mjup_100kyr}"   # inputs from `genga_io.py prepare`
+OUT="${OUT:-$HOME/runs/genga_bench}"
+GENGA="${GENGA:-$HOME/genga/source/genga}"
 STEPS=300
 EVERY=100
 LIMIT=600   # wall-clock cap per case, seconds
@@ -47,7 +47,9 @@ fi
 
 for case in "${CASES[@]}"; do
     IFS='|' read -r name _ _ <<< "$case"
-    busy=$(nvidia-smi --query-compute-apps=pid --format=csv,noheader)
+    # on a shared machine without a scheduler, do not start next to someone else's job
+    busy=""
+    if [[ -z ${SLURM_JOB_ID:-} ]]; then busy=$(nvidia-smi --query-compute-apps=pid --format=csv,noheader); fi
     if [[ -n $busy ]]; then
         echo "GPU in use by another process (pid $busy); not starting $name" >&2
         exit 1
